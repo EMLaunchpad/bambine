@@ -1,12 +1,12 @@
-# Bambine: conceptsite
+# Bambine
 
-Conceptvoorstel voor een vernieuwde website van **Bambine babywellness & mamazorg**
-(Michiel Jansplein 28/b2, 3920 Lommel, galerij Vivaldi). Gemaakt door **EM Launchpad**.
+De website van **Bambine babywellness & mamazorg** (Michiel Jansplein 28/b2, 3920 Lommel,
+galerij Vivaldi), live op **https://bambine.be**. Gemaakt door **EM Launchpad**.
 
-Een snelle, statische site zonder CMS of externe diensten. De inhoud is dezelfde als op
-[bambine.be](https://bambine.be): dezelfde diensten, tarieven, voorwaarden, veelgestelde
-vragen en contactgegevens, in warmere bewoording. Er is niets bijverzonnen. Wat nergens
-te vinden was, staat op de site als *nog aan te vullen*.
+Een snelle, statische site zonder CMS. De inhoud komt van de vorige bambine.be en van Ine:
+dezelfde diensten, tarieven, voorwaarden, veelgestelde vragen en contactgegevens, in
+warmere bewoording. Er is niets bijverzonnen. Wat nog niet gekend is, staat op de site als
+*nog aan te vullen* (zoek op `class="todo"`).
 
 ## Pagina's
 
@@ -17,9 +17,15 @@ te vinden was, staat op de site als *nog aan te vullen*.
 | `reserveren.html` | Online reserveren via het boekingssysteem van Bambine (`#boeken`), bellen of mailen als alternatief, het verloop van een sessie babywellness en wat je vooraf moet weten |
 | `cadeaubon.html` | Keuze tussen een **digitale** bon (online checkout) en een **fysieke** bon die opgestuurd wordt (per behandeling online betalen via een betaallink, bon + verzending; een eigen bedrag via een ingevulde mail aan Ine). Met `#digitaal` of `#fysiek` in de link opent meteen de juiste keuze |
 | `contact.html` | Adres, gegevens, een kaart die pas na een klik laadt, en alle veelgestelde vragen |
+| `404.html` | Foutpagina bij een onbekend adres, met links naar tarieven, reserveren, cadeaubon en contact (`noindex`) |
 
-Verder: `sitemap.xml`, `robots.txt`, `site.webmanifest`, favicons, zelf gehoste webfonts
-en een iconensprite.
+Verder: `sitemap.xml`, `robots.txt`, `_headers`, `site.webmanifest`, favicons, zelf gehoste
+webfonts en een iconensprite.
+
+Interne links en canonicals zijn **zonder `.html`** en beginnen met `/` (`/tarieven`,
+`/contact#faq`, `/`). Cloudflare serveert `tarieven.html` op `/tarieven`; de 404-pagina
+kan op elk adres verschijnen, daarom zijn ook de paden naar CSS, JS en beelden in de
+gedeelde schil absoluut.
 
 ## Bouwen
 
@@ -43,8 +49,22 @@ aanpassen doe je dus in `build.py`, daarna opnieuw bouwen.
 
 ## Publiceren
 
-De site staat in de root van de repository. Upload de map naar eender welke webhost, of
-gebruik GitHub Pages: Settings → Pages → Deploy from a branch → map `/ (root)`.
+De site draait op **Cloudflare Workers met statische bestanden** (Worker `bambine`).
+De bron staat in de GitHub-repository `EMLaunchpad-Demo/bambine`. De bestanden in de root
+zijn de site.
+
+- `wrangler.jsonc`: naam van de Worker, `assets.directory "."` en
+  `not_found_handling "404-page"` (onbekende adressen tonen `404.html`).
+- `.assetsignore`: wat niet publiek mag (README, `build.py`, `src/`, `emails/`,
+  `boekingssysteem/`, `.claude/`, `_screens/` …). Zonder dit bestand staat alles online.
+- `_redirects`: 301's van de oude adressen (`/over-mij`, `/veelgestelde-vragen`,
+  `/tarieven/` …) en van de `.html`-adressen naar de URL zonder extensie.
+- `_headers`: wordt door `build.py` geschreven (caching voor `/assets/`, `nosniff`,
+  `Referrer-Policy`). HSTS staat in het Cloudflare-dashboard, niet hier.
+
+Lokaal testen: `npx wrangler dev` (kent de URL's zonder `.html`, de redirects en de
+404-pagina; `python -m http.server` niet). Na een deploy: de sitemap opnieuw indienen in
+Search Console.
 
 ## Bronnen van de inhoud
 
@@ -186,14 +206,14 @@ Verder `sitemap.xml`, `robots.txt`, `lang="nl-BE"`, één h1 per pagina, een ski
 alt-teksten op elke foto, toetsenbordbediening voor het menu en de vragen, en contrast
 volgens WCAG AA.
 
-## Nog aan te vullen vóór livegang
+## Nog aan te vullen
 
-- **Openingsuren.** Die staan nergens op bambine.be. Op de site staan ze als *nog aan te
-  vullen* (zoek op `class="todo"`). Voeg ze daarna ook toe als
-  `openingHoursSpecification` bij `BEDRIJF` in `build.py`.
-- **Privacy- en cookiepagina.**
+- **Privacyverklaring**: nog niet live. Ze staat klaar op de lokale branch
+  `wacht/privacy` (pagina `/privacy`, link in de footer, 301's voor `/privacy/` en
+  `/privacy.html`). Ze wacht op het ondernemingsnummer en de bewaartermijnen van Ine
+  (`class="todo"`).
 - **Foto's van de praktijk zelf**, als Bambine die heeft. Alleen `ine-met-baby` is in de
   zaak genomen; de andere beelden zijn sfeerbeelden.
-- **301-redirects** van de oude URL's als deze site bambine.be vervangt:
-  `/tarieven/` → `tarieven.html`, `/veelgestelde-vragen/` → `contact.html#faq`,
-  `/over-mij/` → `index.html#ine`, `/cadeaubon/` → `cadeaubon.html`, `/contact/` → `contact.html`.
+
+Openingsuren: "op afspraak" (footer en contactpagina, sinds 14/10/2026). De 301's van de
+oude adressen staan in `_redirects`.

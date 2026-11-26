@@ -1,0 +1,21 @@
+# Permanente doorverwijzingen (301). Cloudflare past deze regels toe voor het een
+# bestand zoekt. Elke regel geeft één 301, zonder keten.
+
+# Oude adressen van de vorige bambine.be (Wayback), met en zonder slash
+/over-mij/                   /#ine          301
+/over-mij                    /#ine          301
+/veelgestelde-vragen/        /contact#faq   301
+/veelgestelde-vragen         /contact#faq   301
+/tarieven/                   /tarieven      301
+/cadeaubon/                  /cadeaubon     301
+/contact/                    /contact       301
+/reserveren/                 /reserveren    301
+/author/infowithservice-be/  /              301
+/author/infowithservice-be   /              301
+
+# Adressen met .html (de site linkt sinds 24/11/2026 zonder extensie)
+/index.html                  /              301
+/tarieven.html               /tarieven      301
+/reserveren.html             /reserveren    301
+/cadeaubon.html              /cadeaubon     301
+/contact.html                /contact       301

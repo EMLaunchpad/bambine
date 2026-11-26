@@ -1,0 +1,29 @@
+# Deze bestanden horen niet publiek op de site (gitignore-syntax).
+# _headers en _redirects leest Cloudflare zelf; die worden nooit als bestand getoond.
+.git
+.gitattributes
+.gitignore
+.nojekyll
+.assetsignore
+.claude
+_screens
+README.md
+*.md
+build.py
+*.py
+__pycache__
+src
+emails
+boekingssysteem
+# Door de Cloudflare-build gebruikt of aangemaakt
+wrangler.jsonc
+wrangler.json
+wrangler.toml
+.wrangler
+node_modules
+package.json
+package-lock.json
+# Systeembestanden
+.DS_Store
+Thumbs.db
+desktop.ini

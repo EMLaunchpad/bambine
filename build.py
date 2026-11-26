@@ -15,6 +15,7 @@ hetzelfde.
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import html
 import json
@@ -39,22 +40,30 @@ FB = "https://www.facebook.com/BambineBabywellness/"
 WEBSHOP = "https://www.bambine-webshop.be/"
 KAART = "https://www.google.com/maps/search/?api=1&query=Michiel+Jansplein+28+3920+Lommel"
 
+# Interne links en URL's zonder ".html": Cloudflare serveert tarieven.html op /tarieven
+# en stuurt /tarieven.html met een omweg door. Links beginnen met "/", zodat ook de
+# 404-pagina (die op elk adres kan verschijnen) klopt.
+def url_van(path: str) -> str:
+    """Bestandsnaam naar het publieke pad: index.html -> /, tarieven.html -> /tarieven."""
+    return "/" if path == "index.html" else "/" + path.removesuffix(".html")
+
+
 # Links in de navigatie op grote schermen; "Reserveren" is daar de gouden knop.
 NAV = [
-    ("tarieven.html", "Tarieven"),
-    ("cadeaubon.html", "Cadeaubon"),
-    ("index.html#ine", "Over Ine"),
+    ("/tarieven", "Tarieven"),
+    ("/cadeaubon", "Cadeaubon"),
+    ("/#ine", "Over Ine"),
     (WEBSHOP, "Webshop"),
-    ("contact.html", "Contact"),
+    ("/contact", "Contact"),
 ]
 # Het mobiele menu toont alles onder elkaar.
 DRAWER = [
-    ("tarieven.html", "Tarieven"),
-    ("reserveren.html", "Reserveren"),
-    ("cadeaubon.html", "Cadeaubon"),
-    ("index.html#ine", "Over Ine"),
+    ("/tarieven", "Tarieven"),
+    ("/reserveren", "Reserveren"),
+    ("/cadeaubon", "Cadeaubon"),
+    ("/#ine", "Over Ine"),
     (WEBSHOP, "Webshop"),
-    ("contact.html", "Contact"),
+    ("/contact", "Contact"),
 ]
 
 # --- diensten en prijzen (bron: bambine.be/tarieven) ------------------------
@@ -297,7 +306,7 @@ def aanbod_ld(groep: str | None = None) -> list[dict]:
             "@type": "Offer",
             "price": f"{d['prijs']}.00",
             "priceCurrency": "EUR",
-            "url": f"{SITE}/tarieven.html#{d['groep']}",
+            "url": f"{SITE}/tarieven#{d['groep']}",
             "itemOffered": {
                 "@type": "Service",
                 "name": d["naam"],
@@ -331,12 +340,14 @@ BEDRIJF = {
     "paymentAccepted": "Cash, Payconiq",
     "address": {
         "@type": "PostalAddress",
-        "streetAddress": STRAAT + " (galerij Vivaldi)",
+        "streetAddress": STRAAT,
         "postalCode": POSTCODE,
         "addressLocality": STAD,
         "addressRegion": "Limburg",
         "addressCountry": "BE",
     },
+    # Kaal adres hierboven (beter voor de koppeling met het bedrijfsprofiel); de galerij apart.
+    "containedInPlace": {"@type": "Place", "name": "Galerij Vivaldi"},
     "hasMap": KAART,
     "areaServed": {"@type": "City", "name": "Lommel"},
     "founder": {"@type": "Person", "name": "Ine Hendriks"},
@@ -345,7 +356,7 @@ BEDRIJF = {
     "potentialAction": {
         "@type": "ReserveAction",
         "name": "Een afspraak maken",
-        "target": {"@type": "EntryPoint", "urlTemplate": f"{SITE}/reserveren.html#boeken"},
+        "target": {"@type": "EntryPoint", "urlTemplate": f"{SITE}/reserveren#boeken"},
     },
     "hasOfferCatalog": {
         "@type": "OfferCatalog",
@@ -373,7 +384,7 @@ def crumbs_ld(items: list[tuple[str, str]]) -> dict:
                 "@type": "ListItem",
                 "position": i + 1,
                 "name": naam,
-                "item": f"{SITE}/{url}" if url else SITE + "/",
+                "item": SITE + url_van(url) if url else SITE + "/",
             }
             for i, (url, naam) in enumerate(items)
         ],
@@ -399,7 +410,7 @@ def dienst_ld(naam: str, omschrijving: str, anker: str) -> dict:
         "@type": "Service",
         "name": naam,
         "description": omschrijving,
-        "url": f"{SITE}/tarieven.html#{anker}",
+        "url": f"{SITE}/tarieven#{anker}",
         "provider": {"@id": BEDRIJF_ID},
         "areaServed": {"@type": "City", "name": "Lommel"},
         "hasOfferCatalog": {"@type": "OfferCatalog", "name": naam, "itemListElement": aanbod_ld(anker)},
@@ -487,6 +498,14 @@ PAGES = {
             faq_ld(FAQ_SETS["alle"]),
         ],
     ),
+    # Cloudflare toont 404.html bij een onbekend adres (wrangler.jsonc: not_found_handling).
+    "404.html": dict(
+        title="Pagina niet gevonden | Bambine Lommel",
+        desc="Deze pagina bestaat niet (meer). Bekijk de tarieven, reserveer of neem contact op.",
+        ld=[],
+        noindex=True,
+        geen_canonical=True,
+    ),
 }
 
 # --- gedeelde onderdelen ---------------------------------------------------
@@ -501,7 +520,7 @@ def icon(name: str, cls: str = "ico") -> str:
 def links_html(items: list[tuple[str, str]], current: str, genummerd: bool = False) -> str:
     uit = []
     for i, (href, label) in enumerate(items):
-        cur = ' aria-current="page"' if href == current else ""
+        cur = ' aria-current="page"' if href == url_van(current) else ""
         if href.startswith("http"):
             cur = ' target="_blank" rel="noopener"'
         nr = f"<em>0{i + 1}</em>" if genummerd else ""
@@ -509,9 +528,9 @@ def links_html(items: list[tuple[str, str]], current: str, genummerd: bool = Fal
     return "".join(uit)
 
 
-BRAND = f"""<a class="brand" href="index.html">
-  <img class="brand-logo" src="assets/img/logo-160.webp" width="160" height="160" alt="{NAAM}, babywellness and more">
-  <img class="brand-logo brand-logo--licht" src="assets/img/logo-licht-160.webp" width="160" height="160" alt="" aria-hidden="true">
+BRAND = f"""<a class="brand" href="/">
+  <img class="brand-logo" src="/assets/img/logo-160.webp" width="160" height="160" alt="{NAAM}, babywellness and more">
+  <img class="brand-logo brand-logo--licht" src="/assets/img/logo-licht-160.webp" width="160" height="160" alt="" aria-hidden="true">
 </a>"""
 
 HEADER = """<header class="site-header{headerclass}">
@@ -520,7 +539,7 @@ HEADER = """<header class="site-header{headerclass}">
     {brand}
     <div class="nav-side">
       <a class="nav-tel" href="tel:{telhref}">{ic_tel}{tel}</a>
-      <a class="btn btn--sm nav-cta" href="reserveren.html">Reserveren</a>
+      <a class="btn btn--sm nav-cta" href="/reserveren">Reserveren</a>
       <button class="nav-toggle" aria-expanded="false" aria-controls="drawer" aria-label="Menu openen">{ic_menu}</button>
     </div>
   </nav>
@@ -541,7 +560,7 @@ FOOTER = """<footer class="site-footer">
   <div class="sheet">
     <div class="footer-grid">
       <div>
-        <img class="footer-logo" src="assets/img/logo-licht-320.webp" width="320" height="320" alt="{naam}, babywellness and more" loading="lazy">
+        <img class="footer-logo" src="/assets/img/logo-licht-320.webp" width="320" height="320" alt="{naam}, babywellness and more" loading="lazy">
         <p class="footer-lead">Babywellness, mamazorg en verwenmomenten in galerij Vivaldi, Lommel.</p>
         <div class="socials">
           <a href="{insta}" rel="noopener me" aria-label="Bambine op Instagram">{ic_ig}</a>
@@ -552,18 +571,18 @@ FOOTER = """<footer class="site-footer">
       <div>
         <h2 class="footer-h">Aanbod</h2>
         <ul>
-          <li><a href="tarieven.html#babywellness">Babywellness</a></li>
-          <li><a href="tarieven.html#mama">Mama &amp; vrouw</a></li>
-          <li><a href="tarieven.html#kids">Kids</a></li>
-          <li><a href="cadeaubon.html">Cadeaubon</a></li>
+          <li><a href="/tarieven#babywellness">Babywellness</a></li>
+          <li><a href="/tarieven#mama">Mama &amp; vrouw</a></li>
+          <li><a href="/tarieven#kids">Kids</a></li>
+          <li><a href="/cadeaubon">Cadeaubon</a></li>
         </ul>
       </div>
       <div>
         <h2 class="footer-h">Praktisch</h2>
         <ul>
-          <li><a href="reserveren.html">Reserveren</a></li>
-          <li><a href="contact.html#faq">Veelgestelde vragen</a></li>
-          <li><a href="index.html#ine">Over Ine</a></li>
+          <li><a href="/reserveren">Reserveren</a></li>
+          <li><a href="/contact#faq">Veelgestelde vragen</a></li>
+          <li><a href="/#ine">Over Ine</a></li>
           <li><a href="{shop}" rel="noopener">Webshop</a></li>
         </ul>
       </div>
@@ -597,27 +616,25 @@ LAYOUT = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<link rel="canonical" href="{site}/{path}">
-<meta name="robots" content="index, follow, max-image-preview:large">
+{canonical}<meta name="robots" content="{robots}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="nl_BE">
 <meta property="og:site_name" content="{voluit}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:url" content="{site}/{path}">
-<meta property="og:image" content="{site}/assets/img/bambine-og.jpg">
+{og_url}<meta property="og:image" content="{site}/assets/img/bambine-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Baby gluurt van onder een witte badhanddoek">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#42342a">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<link rel="preload" href="assets/fonts/fraunces-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/mulish-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-{preload}<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/site.css?v={v_css}">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/fonts/fraunces-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/mulish-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+{preload}<link rel="stylesheet" href="/assets/css/fonts.css?v={v_fonts}">
+<link rel="stylesheet" href="/assets/css/site.css?v={v_css}">
 {ld}
 </head>
 <body>
@@ -629,7 +646,7 @@ LAYOUT = """<!DOCTYPE html>
 </main>
 {footer}
 {actionbar}
-<script src="assets/js/site.js?v={v_js}" defer></script>
+<script src="/assets/js/site.js?v={v_js}" defer></script>
 </body>
 </html>
 """
@@ -668,9 +685,37 @@ def versie(pad: str) -> str:
     return hashlib.md5((ROOT / pad).read_bytes()).hexdigest()[:8]
 
 
+def laatst_gewijzigd(path: str) -> str:
+    """Datum (JJJJ-MM-DD) waarop de bron van een pagina laatst wijzigde, voor de sitemap."""
+    return datetime.date.fromtimestamp((SRC / path).stat().st_mtime).isoformat()
+
+
+# Headers voor Cloudflare (Workers met statische bestanden). CSS, JS en fonts.css hebben
+# een ?v=-hash en de fonts veranderen niet: een jaar bewaren mag. Foto's 30 dagen; een
+# vervangen foto krijgt best een nieuwe bestandsnaam. HSTS staat in het Cloudflare-dashboard.
+HEADERS = """# Gemaakt door build.py: hier niet aanpassen.
+/assets/css/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/js/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/img/*
+  Cache-Control: public, max-age=2592000
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+"""
+
+
 def build() -> None:
     footer = FOOTER.format(**COMMON)
     v_css, v_js = versie("assets/css/site.css"), versie("assets/js/site.js")
+    v_fonts = versie("assets/css/fonts.css")
     actionbar = ACTIONBAR.format(**COMMON)
 
     for path, meta in PAGES.items():
@@ -687,24 +732,28 @@ def build() -> None:
         # Het hero-beeld is het grootste element boven de vouw: vroeg laden.
         preload = (
             '<link rel="preload" as="image" type="image/webp" '
-            'href="assets/img/baby-onder-handdoek-1600.webp" '
-            'imagesrcset="assets/img/baby-onder-handdoek-800.webp 800w, '
-            'assets/img/baby-onder-handdoek-1600.webp 1600w" imagesizes="100vw" '
+            'href="/assets/img/baby-onder-handdoek-1600.webp" '
+            'imagesrcset="/assets/img/baby-onder-handdoek-800.webp 800w, '
+            '/assets/img/baby-onder-handdoek-1600.webp 1600w" imagesizes="100vw" '
             'media="(min-aspect-ratio: 4/5)">\n'
             '<link rel="preload" as="image" type="image/webp" '
-            'href="assets/img/baby-onder-handdoek-staand-900.webp" media="(max-aspect-ratio: 4/5)">\n'
+            'href="/assets/img/baby-onder-handdoek-staand-900.webp" media="(max-aspect-ratio: 4/5)">\n'
             if heeft_cover else ""
         )
+        url = SITE + url_van(path)
         page = LAYOUT.format(
             title=html.escape(meta["title"], quote=True),
             desc=html.escape(meta["desc"], quote=True),
-            path="" if path == "index.html" else path,
+            canonical="" if meta.get("geen_canonical") else f'<link rel="canonical" href="{url}">\n',
+            og_url="" if meta.get("geen_canonical") else f'<meta property="og:url" content="{url}">\n',
+            robots="noindex, follow" if meta.get("noindex") else "index, follow, max-image-preview:large",
             site=SITE,
             voluit=html.escape(VOLUIT),
             preload=preload,
-            ld=jsonld(*meta["ld"]),
+            ld=jsonld(*meta["ld"]) if meta["ld"] else "",
             v_css=v_css,
             v_js=v_js,
+            v_fonts=v_fonts,
             sprite=SPRITE,
             header=header,
             body=body,
@@ -714,11 +763,15 @@ def build() -> None:
         (ROOT / path).write_text(page, encoding="utf-8")
         print(f"  ✓ {path}  ({len(page) // 1024} kB)")
 
+    # Sitemap: URL's zonder .html, met de datum waarop de bron van de pagina laatst wijzigde.
+    # Pagina's met noindex (404) staan er niet in.
     urls = "".join(
-        f"<url><loc>{SITE}/{'' if p == 'index.html' else p}</loc>"
+        f"<url><loc>{SITE}{url_van(p)}</loc>"
+        f"<lastmod>{laatst_gewijzigd(p)}</lastmod>"
         f"<changefreq>monthly</changefreq>"
         f"<priority>{'1.0' if p == 'index.html' else '0.8'}</priority></url>"
-        for p in PAGES
+        for p, meta in PAGES.items()
+        if not meta.get("noindex")
     )
     (ROOT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -730,7 +783,8 @@ def build() -> None:
     (ROOT / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8"
     )
-    print("  ✓ sitemap.xml, robots.txt")
+    (ROOT / "_headers").write_text(HEADERS, encoding="utf-8")
+    print("  ✓ sitemap.xml, robots.txt, _headers")
 
 
 if __name__ == "__main__":

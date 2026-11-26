@@ -1,0 +1,14 @@
+{
+  // Cloudflare Workers met statische bestanden. "bambine" is de bestaande Worker
+  // (Cloudflare, nagekeken op 24/11/2026): geen tweede Worker aanmaken.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bambine",
+  "compatibility_date": "2026-10-01",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  }
+}
