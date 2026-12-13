@@ -92,6 +92,10 @@ body {
 }
 #cal_services_widget .select-card-grid__list-title,
 #cal_services_widget .service-name { font-size: 1.2rem !important; }
+/* Op 320 px brak "Babywellness" midden in het woord: iets kleiner en correct afbreken (lang=nl). */
+@media (max-width: 380px) {
+  #cal_services_widget .select-card-grid__list-title { font-size: 1.02rem !important; hyphens: auto; overflow-wrap: normal !important; }
+}
 #cal_services_widget .select-card-grid__list-thumb,
 #cal_services_widget .image-section,
 #cal_services_widget .image-placeholder { border-radius: 2px !important; }

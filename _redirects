@@ -19,3 +19,8 @@
 /reserveren.html             /reserveren    301
 /cadeaubon.html              /cadeaubon     301
 /contact.html                /contact       301
+/index                       /              301
+/index/                      /              301
+/404                         /              301
+/404.html                    /              301
+/favicon.ico                 /favicon-32.png   301

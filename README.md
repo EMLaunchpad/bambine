@@ -19,7 +19,7 @@ warmere bewoording. Er is niets bijverzonnen. Wat nog niet gekend is, staat op d
 | `contact.html` | Adres, gegevens, een kaart die pas na een klik laadt, en alle veelgestelde vragen |
 | `404.html` | Foutpagina bij een onbekend adres, met links naar tarieven, reserveren, cadeaubon en contact (`noindex`) |
 
-Verder: `sitemap.xml`, `robots.txt`, `_headers`, `site.webmanifest`, favicons, zelf gehoste
+Verder: `sitemap.xml`, `robots.txt`, `llms.txt`, `_headers`, `site.webmanifest`, favicons, zelf gehoste
 webfonts en een iconensprite.
 
 Interne links en canonicals zijn **zonder `.html`** en beginnen met `/` (`/tarieven`,
@@ -42,7 +42,20 @@ worden:
 
 - `<!-- carte:babywellness -->`, `<!-- carte:mama -->`, `<!-- carte:kids -->`: de menukaart van één groep
 - `<!-- carte-namen:Hydrotherapie|Sessie Bambine -->`: losse diensten op naam
-- `<!-- faq:home -->`, `<!-- faq:reserveren -->`, `<!-- faq:alle -->`: een set vragen (`FAQ_SETS`)
+- `<!-- faq:home -->`, `<!-- faq:reserveren -->`, `<!-- faq:cadeaubon -->`, `<!-- faq:alle -->`: een set vragen (`FAQ_SETS`)
+- `<!-- prijs:Hydrotherapie -->`: de prijs van één dienst op naam
+- `<!-- vanaf:mama -->`: de laagste prijs van een groep
+- `<!-- bon-opties -->`, `<!-- bon-verzending -->`: de keuzelijst en de verzending van de fysieke bon
+- `<!-- nap:adres -->`, `<!-- nap:tel -->`, `<!-- nap:mail -->`: adres, telefoon en e-mail uit de
+  constanten bovenaan `build.py` (`STRAAT`, `POSTCODE`, `STAD`, `TEL`, `MAIL`)
+- `<!-- kaart-embed -->`, `<!-- route -->`, `<!-- gbp -->`: de kaart, de routelink en het
+  Google-bedrijfsprofiel (`KAART_EMBED`, `ROUTE`, `GBP`)
+
+Een onbekende of niet ingevulde plaatshouder stopt de build.
+
+Ook de description van `/tarieven` en `priceRange` komen uit `DIENSTEN`. De
+FAQPage-markup staat alleen op `/contact` (alle vragen); op home, reserveren en cadeaubon staan de
+vragen wel zichtbaar, zonder markup, om dubbele markup te vermijden.
 
 Zo zeggen de pagina en de structured data (Offer, FAQPage) altijd hetzelfde. Een prijs
 aanpassen doe je dus in `build.py`, daarna opnieuw bouwen.
@@ -59,8 +72,13 @@ zijn de site.
   `boekingssysteem/`, `.claude/`, `_screens/` …). Zonder dit bestand staat alles online.
 - `_redirects`: 301's van de oude adressen (`/over-mij`, `/veelgestelde-vragen`,
   `/tarieven/` …) en van de `.html`-adressen naar de URL zonder extensie.
-- `_headers`: wordt door `build.py` geschreven (caching voor `/assets/`, `nosniff`,
-  `Referrer-Policy`). HSTS staat in het Cloudflare-dashboard, niet hier.
+- `_redirects`: ook `/index`, `/index/`, `/404` en `/404.html` gaan met één 301 naar `/`,
+  en `/favicon.ico` naar `/favicon-32.png`.
+- `_headers`: wordt door `build.py` geschreven (caching voor `/assets/`, de favicons en
+  `site.webmanifest`, `nosniff` en `Referrer-Policy`). HSTS staat in het Cloudflare-dashboard,
+  niet hier.
+- `sitemap.xml`: `lastmod` wordt alleen vandaag als de gebouwde pagina echt veranderde
+  (ook door een prijs in `DIENSTEN` of de gedeelde schil); anders blijft de vorige datum.
 
 Lokaal testen: `npx wrangler dev` (kent de URL's zonder `.html`, de redirects en de
 404-pagina; `python -m http.server` niet). Na een deploy: de sitemap opnieuw indienen in
@@ -69,17 +87,19 @@ Search Console.
 ## Bronnen van de inhoud
 
 Alles komt van bambine.be (home, tarieven, veelgestelde vragen, over mij, cadeaubon,
-contact), gelezen op 23 september 2026. Aanvullend, met akkoord van EM Launchpad, uit het
+contact), gelezen op 23 september 2026. De diensten en prijzen (`DIENSTEN` in `build.py`)
+zijn bijgewerkt volgens de prijslijst van Ine (25/10/2026). Aanvullend, met akkoord van EM Launchpad, uit het
 artikel over Ine op Beeldig Nieuws (3 juni 2026): haar achternaam, dat ze geboren en
 getogen is in Lommel en in Balen woont, en dat ze één op één werkt.
 
 Waar de oudere briefing en bambine.be verschilden, volgt de site bambine.be:
 
 - Babywellness kan tot **ongeveer 20 maanden** (niet 9).
-- De **Shantala babymassage** bestaat ook los (± 35 min, € 40): je geeft ze zelf, onder begeleiding van Ine.
+- De **Shantala babymassage** bestaat ook los: je geeft ze zelf, onder begeleiding van Ine.
 - Voor de **cadeaubon** kies je zelf het bedrag.
-- Ook op de site: zwangerschapsmassage en ontspanningsmassage (€ 90), kids
-  ontspanningsmassage (€ 75) en Mini en me (€ 120).
+- Ook op de site: zwangerschapsmassage en ontspanningsmassage, kids
+  ontspanningsmassage en Mini en me. De actuele prijzen staan alleen in `DIENSTEN` in
+  `build.py`.
 - **Betalen** ter plaatse kan cash of met Payconiq, niet met Bancontact. Een cadeaubon kan je
   online betalen (digitaal via de checkout, fysiek per behandeling via een betaallink).
 
@@ -101,7 +121,7 @@ schermen. Elke foto is bekeken en heeft een beschrijvende alt-tekst.
 | `kind-rugmassage-*` | Kind krijgt een rugmassage | Tarieven, kids |
 | `mini-en-me-*` | Vrouw en meisje krijgen samen een gezichtsmassage | Tarieven |
 | `cadeaubon-*` | De cadeaubon van Bambine | Home, tarieven, cadeaubon |
-| `logo-*`, `logo-licht-*` | Het huidige logo (gouden cirkel) en een lichte variant voor donkere vlakken | Header en footer |
+| `logo-*`, `logo-licht-*` | Het huidige logo (gouden cirkel) en een lichte variant voor donkere vlakken | Header en footer (het lichte headerlogo staat alleen op pagina's met een hero: `BRAND_LICHT` in `build.py`) |
 
 De favicons (`favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) zijn
 gemaakt van het site-icoon van bambine.be.
@@ -124,8 +144,19 @@ Knoppen zijn goud met donkere tekst (7:1); wit op goud zou onder de norm blijven
 Typografie: **Fraunces** (display) en **Mulish** (tekst), allebei zelf gehost in
 `assets/fonts/`. De site maakt dus geen verbinding met Google tijdens het bezoek. Er zijn
 drie uitzonderingen. De kaart op de contactpagina laadt pas als de bezoeker erop klikt. De
-online checkout van de digitale cadeaubon laadt pas als die keuze openstaat. De
-reserveerpagina laadt het boekingssysteem (LeadConnector).
+online checkout van de digitale cadeaubon laadt pas als het blok bijna in beeld is (of
+meteen, als de bezoeker zelf kiest of via `#digitaal` binnenkomt). De reserveerpagina laadt
+het boekingssysteem (LeadConnector).
+
+De `@font-face`-regels staan in `assets/css/fonts.css`; `build.py` zet ze bij het bouwen
+inline in de head van elke pagina (met paden `/assets/fonts/`), zodat er geen apart
+stylesheet hoeft te laden. Fraunces is ingeperkt tot wat `site.css` gebruikt: rechtop
+gewicht 400 tot 700 en SOFT 0 tot 80 (WONK en opsz variabel), cursief alleen gewicht 400,
+SOFT 80, WONK 0 (de cursieve kop in de hero). De volledige variabele bestanden
+(`fraunces-*-latin.woff2`, `fraunces-*-latin-ext.woff2`) zijn verwijderd; ze staan nog in de
+git-geschiedenis als bron voor nieuwe subsets. Gebruik je Fraunces met een ander gewicht of andere SOFT- of WONK-waarde, maak dan nieuwe
+bestanden met fontTools (`varLib.instancer`), onder een **nieuwe naam**: `/assets/fonts/`
+staat een jaar in de cache zonder `?v=`.
 
 De opbouw is redactioneel, niet het gangbare stramien van kaartjes en iconen:
 
@@ -135,18 +166,24 @@ De opbouw is redactioneel, niet het gangbare stramien van kaartjes en iconen:
 - **haarlijnen in plaats van kaders**, en een **asymmetrisch raster** van 12 kolommen;
 - **bogen** als enige beeldvorm;
 - het **aanbod als afwisselende rijen**, de **tarieven als menukaart**;
-- **één groot citaat** van Ine. Er is geen reviewblok: bambine.be heeft geen reviews.
+- **één groot citaat** van Ine. Er is geen reviewblok: bambine.be heeft geen reviews. /contact linkt naar het Google-bedrijfsprofiel (`GBP`), zonder reviews, aantal of score.
 
 De animaties zijn rustig (tekst schuift zacht omhoog, beeld zoomt licht uit) en staan
-helemaal uit bij `prefers-reduced-motion`. Zonder JavaScript blijft alles zichtbaar.
+helemaal uit bij `prefers-reduced-motion`. Zonder JavaScript blijft alles zichtbaar. De kop,
+de hero en het eerste blok eronder wachten niet op het script: ze zijn meteen zichtbaar en
+schuiven alleen zacht omhoog.
 
 ## Cadeaubon: digitaal en fysiek
 
 - **Digitaal**: de embed van de gift card checkout staat in `src/cadeaubon.html`
   (`data-gc-id="6ab3febee345593058111650"`). `site.js` laadt het script
-  (`gc-embed.parent.js`) pas wanneer "Digitale cadeaubon" gekozen is. Het script moet vlak na
+  (`gc-embed.parent.js`) pas wanneer "Digitale cadeaubon" gekozen is en het blok bijna in
+  beeld is (binnen 600 px). Digitaal staat standaard aan; wie zelf kiest of via `#digitaal`
+  binnenkomt, krijgt de checkout meteen. Het script moet vlak na
   de `div` komen; `site.js` zet het daar. Bedragen, taal en omschrijving van de bon stel je
-  in de checkout zelf in, niet op deze site.
+  in de checkout zelf in, niet op deze site. De tekst ernaast blijft neutraal: je kiest een
+  bedrag voor de digitale bon; een bon voor een bepaalde behandeling kies je bij de fysieke
+  bon. Noem op de site dus geen bedragen van de checkout.
 - **Fysiek**: de bon wordt opgestuurd. De bezoeker kiest wat hij cadeau geeft. De
   keuzelijst met behandelingen en prijzen komt uit `DIENSTEN` in `build.py` (plaatshouder
   `<!-- bon-opties -->`).
@@ -165,12 +202,17 @@ helemaal uit bij `prefers-reduced-motion`. Zonder JavaScript blijft alles zichtb
     betaallink aan en zet die in `BON_LINKS`. De build stopt zolang een totaal in
     `BON_LINKS` niet klopt met de prijs in `DIENSTEN` plus `VERZENDING`, of als een dienst
     geen betaallink heeft.
+- **Vragen**: onderaan staat de FAQ-set `cadeaubon` (`<!-- faq:cadeaubon -->`): of je een
+  cadeaubon kan geven, hoe lang hij geldig is en hoe je betaalt. Die vragen staan zonder
+  FAQPage-markup; de markup staat alleen op `/contact`.
 
 ## Online reserveren
 
 De insluitcode van het boekingssysteem staat in `src/reserveren.html` (sectie `#boeken`),
-met `form_embed.js` direct na de iframe. Dat script verbergt de agenda tot die meldt dat ze
-geladen is, en past daarna de hoogte aan. Komt die melding niet door (zoals bij testen op
+met `form_embed.js` direct na de iframe. `form_embed.js` verbergt de agenda tot die meldt
+dat ze geladen is, en past daarna de hoogte aan. Het laadt `async`, zodat `site.js` (menu,
+koppen) niet op het boekingssysteem wacht; de head van die pagina verbindt vooraf met
+`link.msgsndr.com` en `api.leadconnectorhq.com` (`head_extra` in `PAGES`). Komt die melding niet door (zoals bij testen op
 localhost), dan toont `site.js` de agenda na vier seconden toch. Onder de agenda staat een
 link om ze in een nieuw venster te openen. De taal en de teksten van de agenda stel je in
 het boekingssysteem zelf in.
@@ -205,6 +247,21 @@ met hun prijs), `Service` en `Offer` per groep, `FAQPage`, `BreadcrumbList` en `
 Verder `sitemap.xml`, `robots.txt`, `lang="nl-BE"`, één h1 per pagina, een skip-link,
 alt-teksten op elke foto, toetsenbordbediening voor het menu en de vragen, en contrast
 volgens WCAG AA.
+
+- **`llms.txt`**: een kort feitenblad voor AI-assistenten op `/llms.txt`. `build.py` schrijft het
+  volledig uit de constanten (`VOLUIT`, de description van het bedrijf, adres, telefoon,
+  e-mail, `DIENSTEN`, `VERZENDING`, alle `FAQ` en de links), dus het loopt nooit uit de pas
+  met de site. Niet met de hand aanpassen. Het staat niet in de sitemap en `.assetsignore`
+  blokkeert het niet (de naam moet `.txt` blijven: `*.md` wordt niet gepubliceerd).
+- **Plaatshouders**: prijzen (`prijs:`, `vanaf:`), naam, adres en telefoon (`nap:`), de
+  route en de kaart (`route`, `kaart-embed`) komen bij het bouwen uit de constanten (zie
+  Bouwen). Typ ze dus niet zelf in een bron.
+- **FAQPage** staat alleen op `/contact`. Home, reserveren en cadeaubon tonen een deel van
+  de vragen zonder markup.
+- **`lastmod`** in `sitemap.xml` wordt alleen vandaag als de gebouwde pagina echt
+  veranderde; twee keer bouwen zonder wijziging geeft geen verschil.
+- **'babyspa'** is een synoniem uit de oude bambine.be. Gebruik het hoogstens 1 à 3 keer per
+  pagina, naast 'babywellness'.
 
 ## Nog aan te vullen
 

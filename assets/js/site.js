@@ -68,6 +68,11 @@
     drawer.setAttribute("aria-hidden", open ? "false" : "true");
     if (openBtn) openBtn.setAttribute("aria-expanded", open ? "true" : "false");
     document.documentElement.style.overflow = open ? "hidden" : "";
+    /* Alles buiten het menu is onbereikbaar zolang het open is (focus blijft in het menu).
+       De drawer staat naast de header in <body>, niet erin. Bij sluiten gaat inert eerst
+       weg, anders kan de menuknop geen focus krijgen. */
+    $$("body > .skip-link, body > .site-header, body > main, body > .site-footer, body > .action-bar")
+      .forEach(function (el) { el.inert = open; });
     /* Pas focussen als het menu zichtbaar is; een verborgen element neemt geen focus. */
     if (open) setTimeout(function () { var f = $(".drawer-close", drawer); if (f) f.focus(); }, 60);
     else if (openBtn) openBtn.focus();
@@ -118,31 +123,63 @@
   var panelen = $$("[data-paneel]");
 
   /* Het checkout-script zoekt de div vlak vóór zichzelf, dus het komt direct
-     achter [data-gc-id]. Pas laden als iemand voor digitaal kiest. */
+     achter [data-gc-id]. Het weegt veel (scripts en fonts van derden), dus pas laden
+     als digitaal gekozen is én het blok bijna in beeld komt. */
+  var bonObserver = null;
   function laadCheckout() {
     var box = $(".bon-embed");
     if (!box || box.dataset.geladen) return;
     box.dataset.geladen = "1";
+    if (bonObserver) { bonObserver.disconnect(); bonObserver = null; }
     var doel = $("[data-gc-id]", box);
     var s = document.createElement("script");
     s.src = box.getAttribute("data-gc-src");
     s.async = true;
+    /* Het checkout-script maakt de iframe pas later aan: wacht erop (MutationObserver),
+       geef ze een Nederlandse titel en haal de laadmelding pas weg als de iframe geladen
+       is. Na 10 seconden verdwijnt de melding hoe dan ook. De iframe-resizer van de
+       checkout zet de titel na het laden terug op "FastPayDirect Payment Link"; die
+       zetten we telkens terug. */
+    var TITEL = "Digitale cadeaubon van Bambine bestellen";
     s.onload = function () {
-      var frame = $("iframe", box);
-      if (frame) {
-        frame.title = "Digitale cadeaubon van Bambine bestellen";
-        frame.addEventListener("load", function () { box.classList.add("is-geladen"); });
-      } else {
-        box.classList.add("is-geladen");
+      var klaar = function () {
+        var f = $("iframe", box);
+        if (!f) return false;
+        f.title = TITEL;
+        new MutationObserver(function () { if (f.title !== TITEL) f.title = TITEL; })
+          .observe(f, { attributes: true, attributeFilter: ["title"] });
+        f.addEventListener("load", function () { box.classList.add("is-geladen"); });
+        return true;
+      };
+      var mo = null;
+      if (!klaar()) {
+        mo = new MutationObserver(function () { if (klaar()) { mo.disconnect(); mo = null; } });
+        mo.observe(box, { childList: true, subtree: true });
       }
+      setTimeout(function () {
+        if (mo) mo.disconnect();
+        box.classList.add("is-geladen");
+      }, 10000);
     };
     doel.parentNode.insertBefore(s, doel.nextSibling);
   }
 
-  function toonBon(soort, scrollen) {
+  /* meteen: wie via #digitaal binnenkomt of zelf kiest, krijgt de checkout direct.
+     Bij het laden (digitaal staat standaard aan) wacht ze tot het blok binnen 600px komt. */
+  function toonBon(soort, scrollen, meteen) {
     keuzes.forEach(function (k) { k.checked = k.value === soort; });
     panelen.forEach(function (p) { p.hidden = p.getAttribute("data-paneel") !== soort; });
-    if (soort === "digitaal") laadCheckout();
+    if (soort === "digitaal") {
+      var box = $(".bon-embed");
+      if (box && "IntersectionObserver" in window && !scrollen && !meteen) {
+        if (!bonObserver && !box.dataset.geladen) {
+          bonObserver = new IntersectionObserver(function (es) {
+            if (es.some(function (e) { return e.isIntersecting; })) laadCheckout();
+          }, { rootMargin: "600px 0px" });
+          bonObserver.observe(box);
+        }
+      } else laadCheckout();
+    }
     if (scrollen) {
       var sectie = $("#bestellen");
       if (sectie) sectie.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
@@ -152,14 +189,14 @@
   if (keuzes.length) {
     keuzes.forEach(function (k) {
       k.addEventListener("change", function () {
-        toonBon(k.value, false);
+        toonBon(k.value, false, true);
         if (history.replaceState) history.replaceState(null, "", "#" + k.value);
       });
     });
     /* #digitaal of #fysiek in de link opent meteen de juiste keuze */
     var volgHash = function () {
       var h = window.location.hash.replace("#", "");
-      if (h === "digitaal" || h === "fysiek") { toonBon(h, true); return true; }
+      if (h === "digitaal" || h === "fysiek") { toonBon(h, true, true); return true; }
       return false;
     };
     window.addEventListener("hashchange", volgHash);
@@ -208,13 +245,21 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var velden = $$("input, select, textarea", form);
-      velden.forEach(function (v) { v.removeAttribute("aria-invalid"); });
+      velden.forEach(function (v) {
+        v.removeAttribute("aria-invalid");
+        var d = (v.getAttribute("aria-describedby") || "").replace(/\bbon-status\b/g, "").trim();
+        if (d) v.setAttribute("aria-describedby", d); else v.removeAttribute("aria-describedby");
+      });
       /* Velden in een verborgen blok tellen niet mee. */
       var fout = velden.filter(function (v) {
         return !v.closest("[hidden]") && !v.checkValidity();
       });
       if (fout.length) {
-        fout.forEach(function (v) { v.setAttribute("aria-invalid", "true"); });
+        fout.forEach(function (v) {
+          v.setAttribute("aria-invalid", "true");
+          /* De melding hoort bij het veld: een schermlezer leest ze bij focus voor. */
+          v.setAttribute("aria-describedby", ((v.getAttribute("aria-describedby") || "") + " bon-status").trim());
+        });
         status.textContent = "Vul de verplichte velden in.";
         fout[0].focus();
         return;

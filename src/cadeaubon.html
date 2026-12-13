@@ -1,18 +1,21 @@
 <section class="page-head">
   <div class="sheet">
-    <ol class="crumbs">
-      <li><a href="/">Home</a></li>
-      <li aria-hidden="true">·</li>
-      <li aria-current="page">Cadeaubon</li>
-    </ol>
+    <nav aria-label="Kruimelpad">
+      <ol class="crumbs">
+        <li><a href="/">Home</a></li>
+        <li aria-hidden="true">·</li>
+        <li aria-current="page">Cadeaubon</li>
+      </ol>
+    </nav>
     <div class="grid12" style="align-items:center">
       <div class="s6" data-reveal>
-        <p class="label"><i>—</i>Een origineel cadeau</p>
-        <h1>Cadeaubon</h1>
+        <h1><span class="label"><i>—</i>Babywellness en massage cadeau geven · Lommel</span>Cadeaubon</h1>
         <p class="lead" style="margin-top:1.25rem">
-          Op zoek naar een origineel cadeau voor mama, papa of baby? Dan ben je hier aan het
-          juiste adres. Ook voor meisjes vanaf 3 jaar zijn er behandelingen. Kies hieronder
-          een bedrag of een behandeling. Een ander bedrag kan ook: mail of bel Ine.
+          Op zoek naar een origineel cadeau voor mama, papa of baby? Met een cadeaubon van
+          Bambine in Lommel geef je babywellness of een massage cadeau. Ook voor meisjes vanaf
+          3 jaar zijn er behandelingen. Voor kersverse ouders kan de bon ook een kraamcadeau
+          zijn. Babywellness (babyspa) kan vanaf twee weken tot ongeveer 20 maanden. Kies hieronder een
+          bedrag of een behandeling. Een ander bedrag kan ook: mail of bel Ine.
         </p>
       </div>
       <div class="s5 from8" data-reveal="fig">
@@ -57,9 +60,10 @@
       <div class="s4">
         <h3>Digitale cadeaubon</h3>
         <p>Je koopt en betaalt de bon hier online. Handig als je snel een cadeau nodig hebt.</p>
+        <p>Kies een bedrag voor de digitale bon. Een bon voor een bepaalde behandeling kies je bij de fysieke bon.</p>
         <p class="small">
           Lukt het hier niet? Open de
-          <a href="https://link.fastpaydirect.com/gift-card/6ab3febee345593058111650" rel="noopener">bestelpagina in een nieuw venster</a>.
+          <a href="https://link.fastpaydirect.com/gift-card/6ab3febee345593058111650" target="_blank" rel="noopener">bestelpagina in een nieuw venster</a>.
         </p>
       </div>
       <div class="s7 from6">
@@ -128,7 +132,7 @@
               <div class="veld-rij veld-rij--post">
                 <div class="veld">
                   <label for="bon-postcode">Postcode <span class="req" aria-hidden="true">*</span></label>
-                  <input id="bon-postcode" name="Postcode" type="text" inputmode="numeric" autocomplete="shipping postal-code" required>
+                  <input id="bon-postcode" name="Postcode" type="text" autocomplete="shipping postal-code" required>
                 </div>
                 <div class="veld">
                   <label for="bon-gemeente">Gemeente <span class="req" aria-hidden="true">*</span></label>
@@ -159,13 +163,31 @@
               <button class="btn" type="submit">
                 <svg class="ico" aria-hidden="true"><use href="#i-mail"></use></svg>Maak mijn aanvraag klaar
               </button>
-              <a class="tlink" href="/tarieven">Alle tarieven<svg class="ico" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+              <a class="tlink" href="/tarieven">Bekijk de tarieven<svg class="ico" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
             </div>
-            <p class="bon-status small" role="status" aria-live="polite"></p>
+            <p class="bon-status small" id="bon-status" role="status" aria-live="polite"></p>
             <p class="small" style="margin-top:1rem">* verplicht. Je aanvraag gaat als mail vanuit je eigen mailprogramma naar info@bambine.be.</p>
           </div>
         </form>
       </div>
+    </div>
+
+    <p class="small bon-webshop" data-reveal style="margin-top:clamp(2rem,4vw,3rem)">
+      Liever iets om vast te nemen? In de <a href="https://www.bambine-webshop.be/" target="_blank" rel="noopener">webshop van Bambine<span class="sr-only"> (opent in een nieuw tabblad)</span></a>
+      vind je onder meer pampertaarten en speenkoorden.
+    </p>
+  </div>
+</section>
+
+<!-- ======================= VRAGEN ======================= -->
+<section class="band" id="vragen">
+  <div class="sheet grid12">
+    <div class="s4" data-reveal>
+      <p class="label"><i>02</i>Goed om te weten</p>
+      <h2>Vragen over<br>de cadeaubon</h2>
+    </div>
+    <div class="s7 from6" data-reveal>
+      <!-- faq:cadeaubon -->
     </div>
   </div>
 </section>

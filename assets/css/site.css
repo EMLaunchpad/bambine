@@ -143,6 +143,17 @@ p:last-child { margin-bottom: 0; }
   max-width: 5rem;
 }
 .label--light, .label--light i { color: var(--gold); }
+/* Label in de h1 (zoekwoord in de kop): ziet eruit als het losse label. Wat de h1 doorgeeft
+   (serif, regelhoogte, variatie-instellingen, schaduw, balance) zetten we terug; de
+   regelhoogte is die van de body, zoals bij het losse label. */
+h1 .label {
+  display: flex;
+  font-family: var(--sans);
+  line-height: 1.72;
+  font-variation-settings: normal;
+  text-shadow: none;
+  text-wrap: initial;
+}
 
 /* --- 3. Raster ----------------------------------------------------------- */
 .sheet {
@@ -357,6 +368,8 @@ p:last-child { margin-bottom: 0; }
   .site-header.is-stuck:not(.is-over) .brand-logo { width: 3.25rem; height: 3.25rem; }
   .nav-toggle { display: grid; }
 }
+/* Zonder JavaScript doet de menuknop niets; de footer is dan de navigatie. */
+.no-js .nav-toggle { display: none; }
 
 /* Mobiel menu */
 .drawer {
@@ -418,9 +431,17 @@ p:last-child { margin-bottom: 0; }
   background: var(--rule);
   border-top: 1px solid var(--rule);
   transform: translateY(110%);
-  transition: transform 0.45s var(--ease-out);
+  /* Verborgen = ook niet focusbaar; bij het verbergen wacht visibility op de animatie. */
+  visibility: hidden;
+  transition: transform 0.45s var(--ease-out), visibility 0s linear 0.45s;
 }
-.action-bar.is-on { transform: translateY(0); }
+.action-bar.is-on,
+.action-bar:focus-within {
+  transform: translateY(0);
+  visibility: visible;
+  transition: transform 0.45s var(--ease-out), visibility 0s;
+}
+.no-js .action-bar { display: none; }
 .action-bar a {
   flex: 1;
   background: var(--paper);
@@ -519,14 +540,23 @@ p:last-child { margin-bottom: 0; }
   z-index: -1;
   background:
     radial-gradient(60% 55% at 50% 50%, rgba(43, 33, 26, 0.38) 0%, rgba(43, 33, 26, 0) 100%),
-    linear-gradient(180deg, rgba(43, 33, 26, 0.72) 0%, rgba(66, 52, 42, 0.5) 42%, rgba(43, 33, 26, 0.82) 100%);
+    linear-gradient(180deg, rgba(43, 33, 26, 0.72) 0%, rgba(66, 52, 42, 0.6) 42%, rgba(43, 33, 26, 0.82) 100%);
+}
+/* Staande uitsnede (gsm): het lichte gezicht zit achter de tekst, dus een donkerdere
+   middenstop. Zo halen het gouden woord (3:1) en de inleiding (4,5:1) WCAG AA. */
+@media (max-aspect-ratio: 4/5) {
+  .hero-scrim {
+    background:
+      radial-gradient(60% 55% at 50% 50%, rgba(43, 33, 26, 0.38) 0%, rgba(43, 33, 26, 0) 100%),
+      linear-gradient(180deg, rgba(43, 33, 26, 0.74) 0%, rgba(66, 52, 42, 0.66) 42%, rgba(43, 33, 26, 0.84) 100%);
+  }
 }
 .hero-cover-in { text-align: center; max-width: 60rem; }
-.hero-cover .label { justify-content: center; color: rgba(255, 255, 255, 0.88); }
+.hero-cover .label { justify-content: center; color: #fff; }
 .hero-cover .label::after { display: none; }
 .hero-cover .label i { color: var(--gold); }
 .hero-cover h1 { color: #fff; margin-bottom: 1.4rem; text-shadow: 0 2px 40px rgba(36, 29, 24, 0.35); }
-.hero-cover h1 em { font-style: italic; color: var(--gold); font-variation-settings: "SOFT" 80, "WONK" 0; }
+.hero-cover h1 em { font-style: italic; color: #e3cc94; font-variation-settings: "SOFT" 80, "WONK" 0; }
 .hero-cover .lead { color: rgba(255, 255, 255, 0.92); margin-inline: auto; max-width: 48ch; }
 .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 2.25rem; }
 .hero-facts {
@@ -537,6 +567,8 @@ p:last-child { margin-bottom: 0; }
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.82);
 }
+/* Op smalle schermen breekt de regel alleen tussen de feiten, niet erin. */
+.hero-facts span { white-space: nowrap; }
 .hero-foot {
   position: absolute;
   left: 0;
@@ -811,6 +843,8 @@ p:last-child { margin-bottom: 0; }
   transition: color 0.25s var(--ease);
 }
 .faq-q:hover { color: var(--gold-ink); }
+.faq { counter-reset: faq; }
+.faq-n::before { counter-increment: faq; content: counter(faq, decimal-leading-zero); }
 .faq-n { font-size: 0.68rem; font-family: var(--sans); letter-spacing: 0.16em; color: var(--gold-ink); font-weight: 700; }
 .faq-sign { position: relative; width: 0.9rem; height: 0.9rem; justify-self: end; align-self: center; }
 .faq-sign::before, .faq-sign::after {
@@ -823,9 +857,13 @@ p:last-child { margin-bottom: 0; }
 }
 .faq-sign::after { transform: rotate(90deg); }
 .faq-q[aria-expanded="true"] .faq-sign::after { transform: rotate(0deg); }
-.faq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s var(--ease-out); }
+/* Zonder JavaScript staan alle antwoorden open. Met JavaScript zijn de gesloten
+   antwoorden ingeklapt én verborgen voor schermlezers (visibility, na de animatie). */
+.faq-a { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.45s var(--ease-out); }
 .faq-a > div { overflow: hidden; }
-.faq-item.is-open .faq-a { grid-template-rows: 1fr; }
+.js .faq-item:not(.is-open) .faq-a { grid-template-rows: 0fr; }
+.js .faq-item:not(.is-open) .faq-a > div { visibility: hidden; transition: visibility 0s 0.45s; }
+.no-js .faq-sign { display: none; }
 .faq-a p { color: var(--ink-2); padding: 0 0 1.4rem 3.5rem; max-width: 66ch; font-size: 0.99rem; }
 @media (max-width: 620px) {
   .faq-q { grid-template-columns: 1.75rem 1fr 1.25rem; }
@@ -1069,6 +1107,10 @@ p:last-child { margin-bottom: 0; }
   color: var(--muted);
 }
 .crumbs a { text-decoration: none; }
+/* Grotere tikzone zonder dat de opmaak verschuift (padding en negatieve marge heffen elkaar op). */
+.crumbs a,
+.site-footer li a,
+.footer-bottom a { display: inline-block; padding-block: 0.5rem; margin-block: -0.5rem; }
 .crumbs a:hover { color: var(--ink); }
 
 .page-head { padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(2rem, 4vw, 3.5rem); }
@@ -1089,7 +1131,11 @@ p:last-child { margin-bottom: 0; }
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+  /* Een <p> (geen kop meer): marges en regelhoogte zoals toen het een h2 was. */
+  margin-top: 0;
   margin-bottom: 1.25rem;
+  line-height: 1.04;
+  text-wrap: balance;
 }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; font-size: 0.92rem; }
 .socials { display: flex; gap: 0.5rem; margin-top: 1.25rem; margin-left: -0.6rem; }
@@ -1128,6 +1174,19 @@ p:last-child { margin-bottom: 0; }
 /* Zonder JavaScript blijft alles gewoon zichtbaar */
 .no-js [data-reveal] { opacity: 1; transform: none; }
 
+/* Het eerste scherm wacht niet op het script: kop, hero en het eerste blok eronder zijn
+   meteen zichtbaar (anders telt de fade mee in de laadtijd). Ze schuiven alleen zacht
+   omhoog, zonder doorzichtig te starten. Bij prefers-reduced-motion staat dat uit (hieronder). */
+.page-head [data-reveal],
+.hero-cover [data-reveal],
+.page-head + .band [data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: opkomen 0.6s var(--ease-out) both;
+}
+@keyframes opkomen { from { transform: translateY(12px); } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
@@ -1135,7 +1194,7 @@ p:last-child { margin-bottom: 0; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  [data-reveal] { opacity: 1 !important; transform: none !important; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; animation: none !important; }
 }
 
 @view-transition { navigation: auto; }
