@@ -134,9 +134,10 @@ def vanaf(groep: str) -> str:
     return euro(min(d["prijs"] for d in DIENSTEN if d["groep"] == groep))
 
 
-# Fysieke cadeaubon: verzending per bon (Martijn, 11/11/2026)
+# Fysieke cadeaubon: verzending per bestelling, niet per bon (Martijn, 19/12/2026)
 VERZENDING = 8
-# Betaallinks voor de fysieke bon: (totaal = prijs + VERZENDING, URL). Eén per dienst uit
+# Betaallinks voor de fysieke bon: (totaal bij 1 bon = prijs + VERZENDING, URL). Op de
+# betaalpagina kiest de klant het aantal bonnen; de verzending staat er één keer op. Eén per dienst uit
 # DIENSTEN. Verandert een prijs, maak dan eerst een nieuwe prijs en betaallink aan: de build
 # stopt zolang het totaal hier niet klopt met de prijs in DIENSTEN plus de verzending.
 BON_LINKS = {
@@ -300,7 +301,7 @@ FAQ = {
     "cadeaubon": (
         "Kan ik een cadeaubon geven?",
         "Ja, voor mama, papa of baby, en ook voor meisjes vanaf 3 jaar. Kies een digitale "
-        f"bon of een fysieke bon die naar je opgestuurd wordt ({euro(VERZENDING)} verzending). "
+        f"bon of een fysieke bon die naar je opgestuurd wordt ({euro(VERZENDING)} verzending per bestelling). "
         "Allebei koop en betaal je meteen online. Het bedrag kies je zelf: staat jouw bedrag "
         "er niet tussen, mail of bel Ine dan.",
     ),
@@ -889,7 +890,7 @@ def llms_txt() -> str:
         "",
         "## Cadeaubon",
         "",
-        f"- Fysieke cadeaubon: wordt opgestuurd, verzending {euro(VERZENDING)} per bon.",
+        f"- Fysieke cadeaubon: wordt opgestuurd, verzending {euro(VERZENDING)} per bestelling, ook bij meerdere bonnen.",
         "",
         "## Veelgestelde vragen",
     ]
